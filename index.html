@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>룬테라 전용 위키</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nanum+Gothic&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; }
+        body { padding: 20px; background-color: #111214; background-image: url('룬테라전경.png'); background-size: cover; background-position: center; background-attachment: fixed; color: #fff; margin: 0; font-family: 'Nanum Gothic', sans-serif; padding-bottom: 60px; }
+        .container { max-width: 800px; margin: 0 auto; background: rgba(30, 20, 50, 0.65); padding: 25px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+
+        /* ─── 인트로 ─── */
+        #intro-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #111214 url('bg.png') no-repeat center center; background-size: contain; background-color: #111214; z-index: 9999; display: flex; align-items: center; justify-content: flex-end; padding-right: 10%; transition: opacity 0.8s ease; }
+        #intro-screen.hidden { opacity: 0; pointer-events: none; }
+        #star-canvas { position: absolute; top: 0; left: 0; pointer-events: none; z-index: 0; }
+        .btn-group { display: flex; flex-direction: column; align-items: center; gap: 20px; z-index: 1; }
+        .neon-btn { color: #fff; background: rgba(26,8,32,0.85); border-radius: 20px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 40px; font-size: 18px; font-weight: bold; font-family: 'Nanum Gothic', sans-serif; border: 2px solid #cc5599; animation: soft-neon 3s ease-in-out infinite alternate; white-space: nowrap; }
+        .neon-btn-sub { color: #eee; background: rgba(26,8,32,0.85); border-radius: 20px; cursor: pointer; display: none; align-items: center; justify-content: center; gap: 10px; padding: 10px 30px; font-size: 14px; font-family: 'Nanum Gothic', sans-serif; border: 2px solid #cc5599; animation: soft-neon 3s ease-in-out infinite alternate; white-space: nowrap; }
+        @keyframes soft-neon { from { box-shadow: 0 0 3px #cc5599, 0 0 6px rgba(180,60,140,0.3); } to { box-shadow: 0 0 6px #dd77aa, 0 0 14px rgba(180,60,140,0.5); } }
+        .moon-icon { width: 40px; height: 40px; }
+
+        /* ─── 페이지 전환 오버레이 ─── */
+        #page-transition { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(ellipse at center, rgba(80,20,100,0.95) 0%, rgba(10,5,20,0.98) 100%); z-index: 8888; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.4s ease; }
+        #page-transition.active { opacity: 1; pointer-events: all; }
+        .transition-star { font-size: 40px; animation: spin-glow 0.8s ease-in-out infinite alternate; }
+        @keyframes spin-glow { from { transform: rotate(-10deg) scale(0.9); filter: drop-shadow(0 0 10px #cc5599); } to { transform: rotate(10deg) scale(1.1); filter: drop-shadow(0 0 25px #ff88cc); } }
+
+        /* ─── 팝업 ─── */
+        #popup-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); z-index: 7777; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
+        #popup-overlay.active { opacity: 1; pointer-events: all; }
+        .popup-box { background: rgba(20,10,40,0.97); border: 3px double rgba(255,140,200,0.8); border-radius: 14px; padding: 28px 32px; max-width: 480px; width: 90%; position: relative; box-shadow: 0 0 30px rgba(200,80,160,0.4); animation: gold-neon 3s ease-in-out infinite alternate; }
+        .popup-close { position: absolute; top: 12px; right: 16px; background: none; border: none; color: #b9bbbe; font-size: 20px; cursor: pointer; line-height: 1; }
+        .popup-close:hover { color: #fff; }
+        .popup-title { font-size: 16px; font-weight: bold; color: #ff88cc; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid rgba(220,100,160,0.3); display: flex; align-items: center; gap: 8px; }
+        .popup-body { font-size: 13px; color: #dcddde; line-height: 1.9; }
+        .popup-date { font-size: 11px; color: #b9bbbe; margin-top: 14px; text-align: right; }
+        .popup-no-show { display: flex; align-items: center; gap: 6px; margin-top: 14px; font-size: 12px; color: #b9bbbe; cursor: pointer; }
+        .popup-no-show input { accent-color: #cc5599; }
+        .popup-link-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 7px 16px; background: rgba(255,176,212,0.12); border: 1px solid rgba(255,176,212,0.4); border-radius: 8px; color: #ffb0d4; font-size: 12px; text-decoration: none; cursor: pointer; transition: all 0.2s; }
+        .popup-link-btn:hover { background: rgba(255,176,212,0.22); color: #fff; }
+
+        /* ─── 메인 ─── */
+        .main-title { display: flex; align-items: center; justify-content: center; font-size: 28px; margin-bottom: 20px; gap: 10px; }
+        .main-title img { width: 40px; }
+        .mode-selector { display: flex; gap: 10px; margin-bottom: 25px; border-bottom: 2px solid #4f545c; padding-bottom: 15px; flex-wrap: wrap; }
+        .mode-btn { flex: 1; min-width: 100px; padding: 14px; background: rgba(20,10,35,0.8); color: #b9bbbe; border: 3px double rgba(220,100,160,0.8); border-radius: 8px; cursor: pointer; font-family: 'Nanum Gothic', sans-serif; box-shadow: 0 0 4px rgba(220,100,160,0.3); transition: all 0.2s; }
+        .mode-btn.active { background: rgba(10,5,20,0.85); color: #fff; font-weight: bold; border: 3px double #ff88cc; box-shadow: 0 0 8px rgba(220,100,160,0.6), 0 0 20px rgba(220,100,160,0.3); }
+        .mode-btn:hover:not(.active) { color: #fff; box-shadow: 0 0 8px rgba(220,100,160,0.5); }
+
+        /* ─── 패널 공통 ─── */
+        .calc-panel { background: rgba(30,20,50,0.65); padding: 20px; border-radius: 6px; border: 3px double rgba(220,160,100,0.8); animation: gold-neon 3s ease-in-out infinite alternate; display: none; }
+        @keyframes gold-neon { from { box-shadow: 0 0 3px rgba(220,160,100,0.3); } to { box-shadow: 0 0 6px rgba(220,160,100,0.5); } }
+        .calc-panel.active { display: block; }
+        .calc-panel.notice-panel { background: transparent; border: none; box-shadow: none; padding: 0; animation: none; }
+
+        /* ─── 규칙 ─── */
+        .rule-text { font-size: 14px; line-height: 2; color: #dcddde; }
+        .rule-block { display: flex; gap: 8px; margin-bottom: 16px; }
+        .rule-block .dot { color: #dcddde; font-size: 10px; margin-top: 7px; flex-shrink: 0; }
+        .rule-block .content { flex: 1; }
+        .rule-divider { border: none; border-top: 1px solid rgba(123,159,212,0.25); margin: 4px 0 16px 0; }
+        .sub { color: #b9bbbe; font-size: 13px; }
+        .red { color: #f04747; font-weight: bold; }
+        .yellow { color: #faa61a; font-weight: bold; }
+        .purple { color: #b9a0ff; font-weight: bold; }
+        .coming-soon { color: #b9bbbe; text-align: center; padding: 40px; font-size: 14px; }
+
+        /* ─── 공지카드 ─── */
+        .notice-card { background: rgba(30,20,50,0.65); border: 3px double rgba(220,160,100,0.8); border-radius: 10px; padding: 20px; margin-bottom: 16px; animation: gold-neon 3s ease-in-out infinite alternate; }
+        .notice-card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid rgba(123,159,212,0.3); }
+        .notice-card-title { font-size: 15px; font-weight: bold; color: #fff; }
+        .notice-card-date { font-size: 12px; color: #b9bbbe; margin-left: auto; }
+        .notice-section { margin-bottom: 14px; }
+        .notice-section-title { font-size: 13px; font-weight: bold; color: #a0c4d8; margin-bottom: 6px; }
+        .notice-section ul { margin: 0; padding-left: 18px; font-size: 13px; color: #dcddde; line-height: 1.9; }
+        .notice-section p { font-size: 13px; color: #dcddde; line-height: 1.9; margin: 4px 0; }
+        .notice-highlight { color: #faa61a; font-weight: bold; }
+        .notice-note { font-size: 12px; color: #b9bbbe; background: rgba(0,0,0,0.3); border-radius: 6px; padding: 8px 12px; margin-top: 8px; }
+
+        /* ─── 마을원 ─── */
+        .leader-title { font-size: 17px; font-weight: bold; margin-bottom: 12px; color: #ffd700; text-shadow: 0 0 6px rgba(255,200,50,0.9); }
+        .job-title { font-size: 18px; font-weight: bold; margin-top: 30px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+        .job-title.farmer { color: #a8e06a; text-shadow: 0 0 6px rgba(168,224,106,0.8); }
+        .job-title.fisher { color: #60c8f0; text-shadow: 0 0 6px rgba(96,200,240,0.8); }
+        .job-title.miner { color: #c0a0e0; text-shadow: 0 0 6px rgba(192,160,224,0.8); }
+        .job-title.chef { color: #f0a060; text-shadow: 0 0 6px rgba(240,160,96,0.8); }
+        .table-wrap { border-radius: 10px; overflow: hidden; margin-bottom: 25px; }
+        .member-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+        .member-table th, .member-table td { padding: 8px 10px; text-align: center; vertical-align: middle; }
+        .col-photo { width: 150px; min-width: 150px; padding: 0 !important; }
+        .col-name { width: 40%; }
+        .col-nick { width: 45%; }
+        .member-table td.col-photo { padding: 0 !important; }
+        .member-table img { display: block; width: 150px; height: 100px; object-fit: cover; border-radius: 4px; margin: 0 auto; }
+        .table-wrap.farmer { border: 3px double rgba(168,224,106,0.6); animation: farmer-neon 3s ease-in-out infinite alternate; }
+        @keyframes farmer-neon { from { box-shadow: 0 0 3px rgba(168,224,106,0.3); } to { box-shadow: 0 0 6px rgba(168,224,106,0.5); } }
+        .table-wrap.farmer .member-table { background: rgba(168,224,106,0.05); color: #e8ffe0; }
+        .table-wrap.farmer .member-table th { background: rgba(168,224,106,0.12); color: #a8e06a; border-bottom: 3px double rgba(168,224,106,0.4); border-right: 3px double rgba(168,224,106,0.2); }
+        .table-wrap.farmer .member-table th:last-child { border-right: none; }
+        .table-wrap.farmer .member-table td { border-bottom: 3px double rgba(168,224,106,0.15); border-right: 3px double rgba(168,224,106,0.1); }
+        .table-wrap.farmer .member-table td:last-child { border-right: none; }
+        .table-wrap.farmer .member-table tr:last-child td { border-bottom: none; }
+        .table-wrap.farmer .member-table tbody tr:hover { background: rgba(168,224,106,0.08); }
+        .table-wrap.fisher { border: 3px double rgba(96,200,240,0.6); animation: fisher-neon 3s ease-in-out infinite alternate; }
+        @keyframes fisher-neon { from { box-shadow: 0 0 3px rgba(96,200,240,0.3); } to { box-shadow: 0 0 6px rgba(96,200,240,0.5); } }
+        .table-wrap.fisher .member-table { background: rgba(96,200,240,0.05); color: #d0f4ff; }
+        .table-wrap.fisher .member-table th { background: rgba(96,200,240,0.12); color: #60c8f0; border-bottom: 3px double rgba(96,200,240,0.4); border-right: 3px double rgba(96,200,240,0.2); }
+        .table-wrap.fisher .member-table th:last-child { border-right: none; }
+        .table-wrap.fisher .member-table td { border-bottom: 3px double rgba(96,200,240,0.15); border-right: 3px double rgba(96,200,240,0.1); }
+        .table-wrap.fisher .member-table td:last-child { border-right: none; }
+        .table-wrap.fisher .member-table tr:last-child td { border-bottom: none; }
+        .table-wrap.fisher .member-table tbody tr:hover { background: rgba(96,200,240,0.08); }
+        .table-wrap.miner { border: 3px double rgba(192,160,224,0.6); animation: miner-neon 3s ease-in-out infinite alternate; }
+        @keyframes miner-neon { from { box-shadow: 0 0 3px rgba(192,160,224,0.3); } to { box-shadow: 0 0 6px rgba(192,160,224,0.5); } }
+        .table-wrap.miner .member-table { background: rgba(192,160,224,0.05); color: #ede0ff; }
+        .table-wrap.miner .member-table th { background: rgba(192,160,224,0.12); color: #c0a0e0; border-bottom: 3px double rgba(192,160,224,0.4); border-right: 3px double rgba(192,160,224,0.2); }
+        .table-wrap.miner .member-table th:last-child { border-right: none; }
+        .table-wrap.miner .member-table td { border-bottom: 3px double rgba(192,160,224,0.15); border-right: 3px double rgba(192,160,224,0.1); }
+        .table-wrap.miner .member-table td:last-child { border-right: none; }
+        .table-wrap.miner .member-table tr:last-child td { border-bottom: none; }
+        .table-wrap.miner .member-table tbody tr:hover { background: rgba(192,160,224,0.08); }
+        .table-wrap.chef { border: 3px double rgba(240,160,96,0.6); animation: chef-neon 3s ease-in-out infinite alternate; }
+        @keyframes chef-neon { from { box-shadow: 0 0 3px rgba(240,160,96,0.3); } to { box-shadow: 0 0 6px rgba(240,160,96,0.5); } }
+        .table-wrap.chef .member-table { background: rgba(240,160,96,0.05); color: #fff0d8; }
+        .table-wrap.chef .member-table th { background: rgba(240,160,96,0.12); color: #f0a060; border-bottom: 3px double rgba(240,160,96,0.4); border-right: 3px double rgba(240,160,96,0.2); }
+        .table-wrap.chef .member-table th:last-child { border-right: none; }
+        .table-wrap.chef .member-table td { border-bottom: 3px double rgba(240,160,96,0.15); border-right: 3px double rgba(240,160,96,0.1); }
+        .table-wrap.chef .member-table td:last-child { border-right: none; }
+        .table-wrap.chef .member-table tr:last-child td { border-bottom: none; }
+        .table-wrap.chef .member-table tbody tr:hover { background: rgba(240,160,96,0.08); }
+
+        /* ─── 탭 공통 ─── */
+        .wiki-tab-row { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+        .wiki-tab { padding: 10px 16px; border-radius: 6px; font-size: 13px; background: rgba(20,10,35,0.8); border: 3px double rgba(220,100,160,0.8); color: #ffb0d4; cursor: pointer; box-shadow: 0 0 3px rgba(220,100,160,0.2); transition: all 0.2s; }
+        .wiki-tab.active { background: rgba(10,5,20,0.85); color: #fff; font-weight: bold; box-shadow: 0 0 8px rgba(220,100,160,0.5); }
+        .wiki-panel { display: none; }
+        .wiki-panel.active { display: block; }
+        .wiki-title { font-size: 16px; font-weight: bold; margin: 0 0 12px 0; }
+        .farmer-title { color: #a8e06a; text-shadow: 0 0 6px rgba(168,224,106,0.6); }
+        .fisher-title { color: #60c8f0; text-shadow: 0 0 6px rgba(96,200,240,0.6); }
+        .chef-title { color: #f0a060; text-shadow: 0 0 6px rgba(240,160,96,0.6); }
+        .season-spring { color: #a8e06a; } .season-summer { color: #f0a060; } .season-fall { color: #f0c060; } .season-winter { color: #90d8f8; }
+        .wiki-o { color: #a8e06a; font-weight: bold; } .wiki-x { color: #f04747; font-weight: bold; }
+        .fisher-zone { white-space: nowrap; }
+
+        /* ─── 계산기 탭 색상 ─── */
+        .calc-tab-profit { border-color: rgba(255,215,0,0.8) !important; color: #ffd700 !important; }
+        .calc-tab-profit.active { background: rgba(10,5,20,0.85) !important; color: #ffd700 !important; font-weight: bold; border-color: rgba(255,215,0,0.8) !important; box-shadow: 0 0 8px rgba(255,215,0,0.5) !important; }
+        .calc-tab-sale { border-color: rgba(255,176,212,0.8) !important; color: #ffb0d4 !important; }
+        .calc-tab-sale.active { background: rgba(10,5,20,0.85) !important; color: #ffb0d4 !important; font-weight: bold; border-color: rgba(255,176,212,0.8) !important; box-shadow: 0 0 8px rgba(255,176,212,0.5) !important; }
+        .calc-inner { display: none; } .calc-inner.active { display: block; }
+        .sale-job-panel { display: none; } .sale-job-panel.active { display: block; }
+        .profit-job-panel { display: none; } .profit-job-panel.active { display: block; }
+        .member-panel { display: none; } .member-panel.active { display: block; }
+
+        /* ─── 마을원 탭 색상 ─── */
+        .member-tab-farmer { border-color: rgba(168,224,106,0.8) !important; color: #a8e06a !important; }
+        .member-tab-farmer.active { background: rgba(10,5,20,0.85) !important; color: #a8e06a !important; font-weight: bold; border-color: rgba(168,224,106,0.8) !important; box-shadow: 0 0 8px rgba(168,224,106,0.5) !important; }
+        .member-tab-fisher { border-color: rgba(96,200,240,0.8) !important; color: #60c8f0 !important; }
+        .member-tab-fisher.active { background: rgba(10,5,20,0.85) !important; color: #60c8f0 !important; font-weight: bold; border-color: rgba(96,200,240,0.8) !important; box-shadow: 0 0 8px rgba(96,200,240,0.5) !important; }
+        .member-tab-miner { border-color: rgba(192,160,224,0.8) !important; color: #c0a0e0 !important; }
+        .member-tab-miner.active { background: rgba(10,5,20,0.85) !important; color: #c0a0e0 !important; font-weight: bold; border-color: rgba(192,160,224,0.8) !important; box-shadow: 0 0 8px rgba(192,160,224,0.5) !important; }
+        .member-tab-chef { border-color: rgba(240,160,96,0.8) !important; color: #f0a060 !important; }
+        .member-tab-chef.active { background: rgba(10,5,20,0.85) !important; color: #f0a060 !important; font-weight: bold; border-color: rgba(240,160,96,0.8) !important; box-shadow: 0 0 8px rgba(240,160,96,0.5) !important; }
+
+        /* ─── 계산기 공통 ─── */
+        .calc-section { margin-bottom: 22px; }
+        .calc-section-title { font-size: 14px; font-weight: bold; margin-bottom: 10px; }
+
+        /* ─── 계산기 구분선 ─── */
+        .profit-section-divider {
+            border: none;
+            border-top: 1px solid rgba(220,160,100,0.35);
+            margin: 20px 0 20px 0;
+            position: relative;
+        }
+        .profit-section-divider::after {
+            content: attr(data-label);
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(20,12,38,0.95);
+            padding: 0 10px;
+            font-size: 11px;
+            color: rgba(220,160,100,0.7);
+            white-space: nowrap;
+        }
+
+        .calc-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .calc-input { background: rgba(10,5,20,0.8); border: 1px solid rgba(220,160,100,0.4); color: #fff; border-radius: 6px; padding: 8px 10px; font-size: 13px; font-family: 'Nanum Gothic', sans-serif; width: 130px; }
+        .calc-input:focus { outline: none; border-color: rgba(220,160,100,0.8); }
+        .calc-select { background: rgba(10,5,20,0.8); border: 1px solid rgba(220,160,100,0.4); color: #fff; border-radius: 6px; padding: 8px 10px; font-size: 13px; font-family: 'Nanum Gothic', sans-serif; cursor: pointer; }
+        .calc-select-sm { background: rgba(10,5,20,0.8); border: 1px solid rgba(220,160,100,0.4); color: #fff; border-radius: 6px; padding: 8px 6px; font-size: 12px; font-family: 'Nanum Gothic', sans-serif; cursor: pointer; }
+        .calc-unit { font-size: 12px; color: #b9bbbe; white-space: nowrap; }
+        .calc-add-btn { margin-top: 8px; padding: 7px 16px; font-size: 12px; background: rgba(220,160,100,0.15); border: 1px solid rgba(220,160,100,0.5); color: #faa61a; border-radius: 6px; cursor: pointer; font-family: 'Nanum Gothic', sans-serif; }
+        .calc-add-btn:hover { background: rgba(220,160,100,0.25); }
+        .calc-del-btn { padding: 6px 10px; font-size: 11px; background: rgba(240,71,71,0.15); border: 1px solid rgba(240,71,71,0.4); color: #f04747; border-radius: 6px; cursor: pointer; }
+        .cost-row, .sale-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+
+        /* ─── 빠른 금액 버튼 ─── */
+        .quick-add-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+        .quick-btn { padding: 5px 10px; font-size: 11px; background: rgba(255,215,0,0.1); border: 1px solid rgba(255,215,0,0.3); color: #ffd700; border-radius: 6px; cursor: pointer; font-family: 'Nanum Gothic', sans-serif; transition: background 0.15s; }
+        .quick-btn:hover { background: rgba(255,215,0,0.2); }
+
+        /* ─── 결과 박스 ─── */
+        .calc-result-box { background: rgba(10,5,20,0.6); border: 1px solid rgba(220,160,100,0.3); border-radius: 8px; padding: 16px 16px; margin-top: 10px; }
+        .calc-result-row { display: flex; justify-content: space-between; font-size: 13px; color: #dcddde; padding: 5px 0; }
+        .calc-result-divider { border-top: 1px solid rgba(220,160,100,0.3); margin: 10px 0; }
+        .calc-result-total { font-size: 16px; font-weight: bold; color: #ffd700; padding: 8px 0 4px; }
+        .calc-result-detail { font-size: 12px; color: #b9bbbe; padding: 2px 0 2px 12px; }
+        .calc-result-detail-wrap { margin: 2px 0 6px 0; }
+
+        /* ─── 결과 박스 섹션 레이블 ─── */
+        .result-section-label {
+            font-size: 11px;
+            font-weight: bold;
+            color: rgba(220,160,100,0.7);
+            letter-spacing: 0.05em;
+            margin-bottom: 4px;
+            margin-top: 2px;
+        }
+
+        /* ─── 계산기 고정시세 안내 (우측 플로팅 토글) ─── */
+        .price-info-wrap { display: flex; justify-content: flex-end; margin-bottom: 10px; position: relative; }
+        .price-info-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; font-size: 11px; background: rgba(255,215,0,0.1); border: 1px solid rgba(255,215,0,0.35); border-radius: 20px; color: #ffd700; cursor: pointer; font-family: 'Nanum Gothic', sans-serif; transition: all 0.2s; white-space: nowrap; }
+        .price-info-toggle:hover { background: rgba(255,215,0,0.2); }
+        .price-info-toggle .arrow { transition: transform 0.25s; display: inline-block; font-style: normal; }
+        .price-info-toggle.open .arrow { transform: rotate(180deg); }
+        .price-info-dropdown { display: none; position: absolute; top: 34px; right: 0; z-index: 100; background: rgba(12,6,24,0.97); border: 1px solid rgba(255,215,0,0.3); border-radius: 10px; padding: 12px 14px; min-width: 240px; box-shadow: 0 6px 24px rgba(0,0,0,0.5); }
+        .price-info-dropdown.open { display: block; }
+        .price-info-title { font-size: 12px; font-weight: bold; color: #ffd700; margin-bottom: 8px; display: flex; align-items: center; gap: 5px; }
+        .price-info-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        .price-info-table th { color: #888; padding: 3px 6px; text-align: left; border-bottom: 1px solid rgba(220,160,100,0.15); font-size: 11px; }
+        .price-info-table td { color: #dcddde; padding: 3px 6px; border-bottom: 1px solid rgba(220,160,100,0.07); }
+        .price-info-table td:last-child { color: #ffd700; text-align: right; }
+        .price-info-table tr:last-child td { border-bottom: none; }
+
+        /* ─── 어부 유의사항 ─── */
+        .fisher-notice { background: rgba(96,200,240,0.06); border: 1px solid rgba(96,200,240,0.3); border-radius: 6px; padding: 8px 12px; margin-bottom: 14px; font-size: 12px; color: #90d8f8; }
+
+        /* ─── 하단 푸터 ─── */
+        .site-footer { text-align: center; font-size: 11px; color: rgba(180,150,200,0.5); padding: 14px 0 4px; margin-top: 30px; border-top: 1px solid rgba(180,150,200,0.1); }
+        .site-footer a { color: rgba(180,150,200,0.6); text-decoration: none; }
+        .site-footer a:hover { color: #cc88bb; }
+        .discord-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 6px 16px; background: rgba(88,101,242,0.2); border: 1px solid rgba(88,101,242,0.5); border-radius: 20px; color: #8fa3ff; font-size: 12px; text-decoration: none; cursor: pointer; transition: all 0.2s; }
+        .discord-btn:hover { background: rgba(88,101,242,0.35); color: #fff; }
+    </style>
+</head>
+<body>
+    <audio id="bgm" src="bgm.mp3" loop></audio>
+
+    <!-- 팝업 -->
+    <div id="popup-overlay">
+        <div class="popup-box">
+            <button class="popup-close" onclick="closePopup()">✕</button>
+            <div class="popup-title">📢 마을 공지</div>
+            <div class="popup-body">
+                안녕하세요, 룬테라 마을입니다! 🌙<br><br>
+                <span style="color:#ffd700;font-weight:bold;">[ 26.06.15 플리마켓 업데이트 ]</span><br>
+                • 해파리 / 뱀장어 고정 물고기 추가<br>
+                • 겨울 고정 작물 추가 (오렌지→무→바나나)<br>
+                • 계산기 기능 개선<br><br>
+                자세한 내용은 플리마켓 공지를 확인해 주세요 🙇
+            </div>
+            <a class="popup-link-btn" onclick="closePopup(); setTimeout(()=>showTab(3), 350);">
+                📋 플리마켓 공지 바로가기 ➔
+            </a>
+            <div class="popup-date">2026.06.15</div>
+            <label class="popup-no-show"><input type="checkbox" id="popup-noshow" onchange="setPopupNoShow()"> 오늘 하루 보지 않기</label>
+        </div>
+    </div>
+
+    <!-- 페이지 전환 오버레이 -->
+    <div id="page-transition"><span class="transition-star">🌙</span></div>
+
+    <!-- 인트로 -->
+    <div id="intro-screen">
+        <canvas id="star-canvas"></canvas>
+        <div class="btn-group">
+            <div class="neon-btn" onclick="startBgm()"><img src="moon.png" class="moon-icon"> 룬테라 마을 접속하기 <img src="moon.png" class="moon-icon"></div>
+            <div id="gate-opener" class="neon-btn-sub" onclick="enterVillage()">마을 안으로 입장 ➔</div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="main-title"><img src="moon.png"> 룬테라 마을 위키 <img src="moon.png"></div>
+        <div class="mode-selector">
+            <button class="mode-btn active" onclick="showTab(0)">📜 마을 규칙</button>
+            <button class="mode-btn" onclick="showTab(1)">👥 마을원</button>
+            <button class="mode-btn" onclick="showTab(2)">📢 공지사항</button>
+            <button class="mode-btn" onclick="showTab(3)">🛒 플리마켓</button>
+            <button class="mode-btn" onclick="showTab(4)">🎈 생활 위키</button>
+            <button class="mode-btn" onclick="showTab(5)">🧮 계산기</button>
+        </div>
+
+        <!-- 탭 0 : 마을 규칙 -->
+        <div class="calc-panel active">
+            <div class="rule-text">
+                <div class="rule-block"><span class="dot">●</span><div class="content">규칙에 기재되지 않은 내용도 마을장, 마을관리자 재량하에 처벌이 가능 하며 이에 대한 근거가 부족한 반박 시 경고 혹은 마을 퇴출 조치가 될 수 있습니다.<br><span class="red">※ 총 누적경고 4회 시 통보 후 즉시 마을 퇴출</span></div></div>
+                <hr class="rule-divider">
+                <div class="rule-block"><span class="dot">●</span><div class="content">접속 / 종료 인사는 <span class="yellow">필수</span>로 부탁드리겠습니다.<br><span class="sub">➥ 서로 인사하며 친해지고 잘지내보자는 바램입니다.</span></div></div>
+                <hr class="rule-divider">
+                <div class="rule-block"><span class="dot">●</span><div class="content">약탈은 <span class="red">"절대" 금지</span>입니다.<br><span class="red">적발 시 경고없이 바로 퇴출</span>하겠습니다.</div></div>
+                <hr class="rule-divider">
+                <div class="rule-block"><span class="dot">●</span><div class="content">마을 간 뒷 거래, 비밀 거래, 고정 거래 <span class="red">엄격히 금지</span>합니다.<br><span class="red">적발 시 누구든 간에 관리자와 상의 후 퇴출</span><br><span class="sub">➥ 누군가의 고정 거래로 인한 마을원들의 불만이 생길 수 도 있으니 신중하게 생각해주세요.<br>(마을내에 이야기가 들리면 누구든 간에 <span class="red">경고없이 즉시 퇴출</span>)</span></div></div>
+                <hr class="rule-divider">
+                <div class="rule-block"><span class="dot">●</span><div class="content">농부, 어부는 <span class="yellow">'플리마켓'</span>을 이용하여 거래해주세요.<br><span class="sub">➥ 플리마켓시세 채널을 확인하고, 정해놓은 가격으로 거래 부탁드립니다.</span></div></div>
+                <hr class="rule-divider">
+                <div class="rule-block"><span class="dot">●</span><div class="content">디스코드 음성채널, 마을챗, 지역챗에서 음슴체, 합의없는 반말, 불쾌감을 주는 언어 행위,<br><span class="red">욕설, 성적인 발언, 패드립, 파벌형성 즉시 퇴출</span>하겠습니다.<br><span class="sub">➥ 존중, 예의를 지켜요 다 같이 !!</span></div></div>
+                <hr class="rule-divider">
+                <div class="rule-block"><span class="dot">●</span><div class="content">지원은 최대한 도와드리지만 <span class="red">구걸은 금지</span>입니다.</div></div>
+                <hr class="rule-divider">
+                <div class="rule-block"><span class="dot">●</span><div class="content">이젤로 그린 그림 외에 다른 액자 설치는 <span class="red">"금지"</span>하며 표지판 사용해주세요.<br><span class="sub">➥ 이젤 액자를 사용하고 싶으신분은 마을관리자를 통해 개인 DM으로 신고 후 법전 갯수에 맞춰 사용 부탁드립니다.<br>(<span class="yellow">규칙 어길시 마을경고 1회</span>)</span></div></div>
+                <hr class="rule-divider">
+                <div class="rule-block"><span class="dot">●</span><div class="content">7일 이상 장기 미접속 시 <span class="yellow">미리 말씀</span> 부탁드립니다.<br><span class="sub">➥ 별도의 말씀 없이 7일간 접속이 없을 경우, <span class="red">마을 퇴출</span> 및 해당 부지는 다른 분의 건축 부지로 전환될 수 있으며, 이후 정리가 필요한 부분은 고객센터 문의를 통해 진행됩니다.</span></div></div>
+                <hr class="rule-divider">
+                <div class="rule-block"><span class="dot">●</span><div class="content">문제나 불만사항 발생시 <span class="purple">문의티켓 및 개인DM</span> 이용 부탁드립니다.<br><span class="sub">➥ 채널목록에 *문의티켓 이용해주세요.</span></div></div>
+                <hr class="rule-divider">
+                <div class="sub" style="margin-top:8px;">마을 규칙은 수정될 수 있으며, 수정 시 공지 올리겠습니다.</div>
+            </div>
+        </div>
+
+        <!-- 탭 1 : 마을원 -->
+        <div class="calc-panel">
+            <div class="rule-text">
+                <div class="leader-title">👑 이장 : 신비 <span style="color:#b9bbbe;font-size:15px;text-shadow:none;">(kitty1004)</span></div>
+                <div style="margin-bottom:18px;"><span style="color:#7b9fd4;font-weight:bold;">● 총인원</span><br><span style="color:#dcddde;font-size:16px;">농부 : 14명 | 어부 : 6명 | 광부 : 6명 | 요리사 : 2명</span></div>
+                <hr class="rule-divider">
+                <div class="wiki-tab-row">
+                    <div class="wiki-tab member-tab-farmer active" onclick="showMember(0,this)">🧑🏻‍🌾 농부</div>
+                    <div class="wiki-tab member-tab-fisher" onclick="showMember(1,this)">🎣 어부</div>
+                    <div class="wiki-tab member-tab-miner" onclick="showMember(2,this)">💎 광부</div>
+                    <div class="wiki-tab member-tab-chef" onclick="showMember(3,this)">🧑🏻‍🍳 요리사</div>
+                </div>
+                <div class="member-panel active">
+                    <div class="job-title farmer">🧑🏻‍🌾 농부</div>
+                    <div class="table-wrap farmer"><table class="member-table"><thead><tr><th class="col-photo">사진</th><th class="col-name">닉네임</th><th class="col-nick">영닉</th></tr></thead><tbody>
+                        <tr><td class="col-photo"></td><td>토스트</td><td>D_tost</td></tr>
+                        <tr><td class="col-photo"><img src="신비5.png" alt="신비"></td><td>신비</td><td>kitty1004</td></tr>
+                        <tr><td class="col-photo"></td><td>잉구</td><td>kimingyu1</td></tr>
+                        <tr><td class="col-photo"></td><td>하리</td><td>ohari</td></tr>
+                        <tr><td class="col-photo"></td><td>비나라</td><td>rainyland0000</td></tr>
+                        <tr><td class="col-photo"></td><td>은또롱</td><td>EunDding_</td></tr>
+                        <tr><td class="col-photo"><img src="밤순.png" alt="밤순"></td><td>밤순</td><td>Bamsoon_e</td></tr>
+                        <tr><td class="col-photo"></td><td>학씨아저씨</td><td>doong_x2</td></tr>
+                        <tr><td class="col-photo"></td><td>희동</td><td>heedong16_</td></tr>
+                        <tr><td class="col-photo"></td><td>정민</td><td>jmin1227</td></tr>
+                        <tr><td class="col-photo"></td><td>유유</td><td>UU25</td></tr>
+                        <tr><td class="col-photo"></td><td>삼다수</td><td>samdasu20</td></tr>
+                        <tr><td class="col-photo"></td><td>뎨잉</td><td>Dyeeeeeing</td></tr>
+                        <tr><td class="col-photo"></td><td>수야</td><td>SUAY83</td></tr>
+                    </tbody></table></div>
+                </div>
+                <div class="member-panel">
+                    <div class="job-title fisher">🎣 어부</div>
+                    <div class="table-wrap fisher"><table class="member-table"><thead><tr><th class="col-photo">사진</th><th class="col-name">닉네임</th><th class="col-nick">영닉</th></tr></thead><tbody>
+                        <tr><td class="col-photo"></td><td>류돌</td><td>RyuDol</td></tr>
+                        <tr><td class="col-photo"></td><td>자두</td><td>YOTTO1</td></tr>
+                        <tr><td class="col-photo"></td><td>도쓰</td><td>GangDoss</td></tr>
+                        <tr><td class="col-photo"></td><td>선엽</td><td>sun_youb</td></tr>
+                        <tr><td class="col-photo"></td><td>루비</td><td>RubyRoman77</td></tr>
+                        <tr><td class="col-photo"></td><td>소랑</td><td>So_Rang</td></tr>
+                    </tbody></table></div>
+                </div>
+                <div class="member-panel">
+                    <div class="job-title miner">💎 광부</div>
+                    <div class="table-wrap miner"><table class="member-table"><thead><tr><th class="col-photo">사진</th><th class="col-name">닉네임</th><th class="col-nick">영닉</th></tr></thead><tbody>
+                        <tr><td class="col-photo"></td><td>불곰</td><td>BullGom2</td></tr>
+                        <tr><td class="col-photo"></td><td>에리스</td><td>GOD_Aries</td></tr>
+                        <tr><td class="col-photo"></td><td>아름</td><td>leereuma</td></tr>
+                        <tr><td class="col-photo"></td><td>나비</td><td>kaenavi</td></tr>
+                        <tr><td class="col-photo"></td><td>모리스</td><td>morismalun03</td></tr>
+                        <tr><td class="col-photo"></td><td>유민</td><td>coconaco</td></tr>
+                    </tbody></table></div>
+                </div>
+                <div class="member-panel">
+                    <div class="job-title chef">🧑🏻‍🍳 요리사</div>
+                    <div class="table-wrap chef"><table class="member-table"><thead><tr><th class="col-photo">사진</th><th class="col-name">닉네임</th><th class="col-nick">영닉</th></tr></thead><tbody>
+                        <tr><td class="col-photo"></td><td>현요원</td><td>hyeon_dong_</td></tr>
+                        <tr><td class="col-photo"></td><td>물쩡</td><td>korsaka</td></tr>
+                    </tbody></table></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 탭 2 : 공지사항 -->
+        <div class="calc-panel notice-panel">
+            <!-- 디스코드 고정 카드 (공지사항으로 이동) -->
+            <div class="notice-card" style="border-color:rgba(88,101,242,0.8);animation:none;box-shadow:0 0 14px rgba(88,101,242,0.25);margin-bottom:16px;">
+                <div class="notice-card-header" style="border-bottom-color:rgba(88,101,242,0.3);">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#8fa3ff"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057.1 18.1.121 18.14.147 18.163a19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/></svg>
+                    <span class="notice-card-title" style="color:#8fa3ff;">룬테라 마을 디스코드</span>
+                    <span style="font-size:11px;color:#f04747;font-weight:bold;background:rgba(240,71,71,0.12);border-radius:4px;padding:2px 6px;margin-left:auto;">📌 고정</span>
+                </div>
+                <div style="font-size:13px;color:#dcddde;line-height:1.8;margin-bottom:14px;">룬테라 마을 디스코드 서버에서 마을원들과 소통하세요!<br>공지, 플리마켓 시세, 이벤트 등 다양한 정보를 확인하실 수 있습니다.</div>
+                <a href="https://discord.gg/uKx3KDzr8" target="_blank" style="display:inline-flex;align-items:center;gap:8px;padding:9px 20px;background:rgba(88,101,242,0.25);border:1px solid rgba(88,101,242,0.6);border-radius:10px;color:#8fa3ff;font-size:13px;font-weight:bold;text-decoration:none;transition:all 0.2s;" onmouseover="this.style.background='rgba(88,101,242,0.4)'" onmouseout="this.style.background='rgba(88,101,242,0.25)'">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057.1 18.1.121 18.14.147 18.163a19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/></svg>
+                    디스코드 입장하기
+                </a>
+            </div>
+            <div class="notice-card">
+                <div class="notice-card-header"><span>📢</span><span class="notice-card-title">공지사항</span><span class="notice-card-date">2026.06.15</span></div>
+                <div class="coming-soon" style="padding:20px 0 10px;">준비 중입니다! 🌙</div>
+            </div>
+        </div>
+
+        <!-- 탭 3 : 플리마켓 -->
+        <div class="calc-panel notice-panel">
+            <div class="notice-card">
+                <div class="notice-card-header"><span>📢</span><span class="notice-card-title">플리마켓 공지 <span style="font-size:11px;color:#ff3300;font-weight:normal;">(update 26.06.15)</span></span><span class="notice-card-date">2026.04.12</span></div>
+                <div class="notice-section">
+                    <div style="font-size:12px;color:#b9bbbe;margin-bottom:12px;">가격은 상황에 따라 변동 될 수 있으며, 변동 시 안내드리겠습니다.</div>
+                    <div style="font-size:13px;font-weight:bold;color:#ffb0d4;margin-bottom:6px;">📦 1등급(금별) 고정작물, 고정물고기 플리마켓 가격</div>
+                    <div style="font-size:12px;font-weight:bold;color:#90d8f8;margin:8px 0 4px 0;">🎣 어부(대양) 고정 물고기</div>
+                    <ul style="margin:4px 0;padding-left:18px;font-size:13px;color:#dcddde;line-height:1.9;"><li>적퉁 / 아귀</li><li>랍스터 / 다랑어</li><li>만타 / 문어</li><li>개복치 / 줄돔 / 습지개구리</li><li>해파리 / 뱀장어</li></ul>
+                    <div style="background:rgba(144,216,248,0.08);color:#90d8f8;border-radius:6px;padding:5px 10px;font-size:13px;font-weight:bold;margin:6px 0;">🐟 물고기 셜커당 : 57,000셀</div>
+                    <div class="notice-note">※ 위 물고기 외 정어리 또는 잡어를 추가로 잡으셔도 됩니다.</div>
+                    <div style="font-size:12px;font-weight:bold;color:#a8e06a;margin:8px 0 4px 0;">🌱 농부 고정 작물</div>
+                    <ul style="margin:4px 0;padding-left:18px;font-size:13px;color:#dcddde;line-height:1.9;"><li>봄 : 토마토</li><li>여름 : 파인애플</li><li>가을 : 석류, 양배추</li><li>겨울 : 1순위 오렌지, 2순위 무, 3순위 바나나</li></ul>
+                    <div style="background:rgba(168,224,106,0.08);color:#a8e06a;border-radius:6px;padding:5px 10px;font-size:13px;font-weight:bold;margin:6px 0;">🌾 작물 셜커당 : 25,000셀</div>
+                </div>
+                <hr style="border:none;border-top:1px solid rgba(220,160,100,0.2);margin:10px 0;">
+                <div class="notice-section">
+                    <div style="font-size:13px;font-weight:bold;color:#ffb0d4;margin-bottom:6px;">📦 2등급(은별) 플리마켓 판매 가격</div>
+                    <div style="background:rgba(144,216,248,0.08);color:#90d8f8;border-radius:6px;padding:5px 10px;font-size:13px;font-weight:bold;margin:4px 0;">🐟 물고기 셜커당 : 34,560셀</div>
+                    <div style="background:rgba(168,224,106,0.08);color:#a8e06a;border-radius:6px;padding:5px 10px;font-size:13px;font-weight:bold;margin:4px 0;">🌾 작물 셜커당 : 19,008셀</div>
+                    <div class="notice-note">※ 은별은 플리마켓 광고를 열어두셔도 됩니다.</div>
+                </div>
+                <hr style="border:none;border-top:1px solid rgba(220,160,100,0.2);margin:10px 0;">
+                <div class="notice-section">
+                    <div style="font-size:13px;font-weight:bold;color:#ffb0d4;margin-bottom:6px;">🌾 농부 / 🎣 어부 스탯 요리</div>
+                    <ul style="margin:4px 0;padding-left:18px;font-size:13px;color:#dcddde;line-height:1.9;"><li>해산물 그릴 플레터 (<span style="color:#c0a0e0;">감각</span>) — 개당 240셀</li><li>페페스 (<span style="color:#a8e06a;">행운</span>) — 개당 280셀</li><li>옥수수 전 (<span style="color:#c0a0e0;">감각</span>) — 개당 100셀</li><li>쌈밥 (<span style="color:#a8e06a;">행운</span>) — 개당 100셀</li></ul>
+                </div>
+                <div class="notice-section">
+                    <div style="font-size:13px;font-weight:bold;color:#ffb0d4;margin-bottom:6px;">🌾 농부 / ⛏ 광부 / 👨‍🍳 요리사 스탯 요리</div>
+                    <div style="background:rgba(255,255,255,0.06);color:#eee;border-radius:6px;padding:5px 10px;font-size:13px;margin:4px 0;">개당 240셀</div>
+                </div>
+                <div class="notice-section">
+                    <div style="font-size:13px;font-weight:bold;color:#ffb0d4;margin-bottom:6px;">🍕 주민 음식 요리</div>
+                    <div style="background:rgba(255,255,255,0.06);color:#eee;border-radius:6px;padding:5px 10px;font-size:13px;margin:4px 0;">상점 최고가</div>
+                </div>
+                <hr style="border:none;border-top:1px solid rgba(220,160,100,0.2);margin:10px 0;">
+                <div class="notice-section">
+                    <div style="font-size:13px;font-weight:bold;color:#ffb0d4;margin-bottom:6px;">🧃 주스 판매 가격</div>
+                    <div style="background:rgba(255,255,255,0.06);color:#eee;border-radius:6px;padding:5px 10px;font-size:13px;margin:4px 0;">(착즙) 개당 34셀 (10회복) &nbsp;|&nbsp; (무즙) 개당 68셀 (20회복)</div>
+                </div>
+                <div class="notice-section">
+                    <div style="font-size:13px;font-weight:bold;color:#ffb0d4;margin-bottom:6px;">⛏ 광물 판매 가격 (도감용)</div>
+                    <div style="background:rgba(255,255,255,0.06);color:#eee;border-radius:6px;padding:5px 10px;font-size:13px;margin:4px 0;">레드스톤 블럭 개당 40셀 &nbsp;|&nbsp; 청금석 블럭 개당 45셀</div>
+                </div>
+            </div>
+            <div class="notice-card">
+                <div class="notice-card-header"><span>📢</span><span class="notice-card-title">고정작물 및 고정물고기 추가 안내</span><span class="notice-card-date">2026.06.15</span></div>
+                <div class="notice-section">
+                    <p style="font-size:13px;color:#dcddde;margin-bottom:10px;">고정작물 및 고정물고기가 추가 되었습니다.</p>
+                    <div style="font-size:12px;font-weight:bold;color:#90d8f8;margin:8px 0 4px 0;">🎣 추가 물고기</div>
+                    <ul style="margin:4px 0;padding-left:18px;font-size:13px;color:#dcddde;line-height:1.9;"><li>해파리 / 뱀장어 (대양, 늪)</li></ul>
+                    <div class="notice-note">※ 늪에서 낚시하는 분들은 <span style="color:#90d8f8;font-weight:bold;">"해신의 허가증"</span> 사용 시 개구리, 줄돔, 개복치, 해파리, 뱀장어를 선택하여 낚으시면 딱 맞습니다!</div>
+                    <div style="font-size:12px;font-weight:bold;color:#a8e06a;margin:8px 0 4px 0;">🌱 추가 작물</div>
+                    <ul style="margin:4px 0;padding-left:18px;font-size:13px;color:#dcddde;line-height:1.9;"><li>겨울 : 1순위 오렌지, 2순위 무, 3순위 바나나</li></ul>
+                    <div class="notice-note">※ 순위별로 작물을 결정했습니다. 1순위부터 많이 쓰는 순으로 정하였습니다.</div>
+                </div>
+            </div>
+            <div class="notice-card">
+                <div class="notice-card-header"><span>📢</span><span class="notice-card-title">마을 고정 작물 · 고정 물고기 및 플리마켓 판매 금액 변경 안내</span><span class="notice-card-date">2026.06.09</span></div>
+                <div class="notice-section"><div class="notice-section-title">🌱 1. 고정 작물 안내</div><ul><li><span class="notice-highlight">봄</span> : 토마토</li><li><span class="notice-highlight">여름</span> : 파인애플</li><li><span class="notice-highlight">가을</span> : 양배추, 석류</li><li><span class="notice-highlight">겨울</span> : 오렌지, 무, 바나나</li></ul><div class="notice-note">※ 겨울의 경우 많이쓰는 순으로 작성하였습니다.</div></div>
+                <div class="notice-section"><div class="notice-section-title">🎣 2. 고정 물고기 안내(대양)</div><ul><li>적퉁 / 아귀</li><li>랍스터 / 다랑어</li><li>만타 / 문어</li><li>개복치 / 줄돔 / 습지개구리</li></ul><div class="notice-note">※ 위 물고기 외에 정어리 또는 잡어를 추가로 잡으셔도 됩니다.</div></div>
+                <div class="notice-section"><div class="notice-section-title">💰 3. 작물 · 물고기 판매 금액 변경</div><p>기존 셋 단위 판매 방식을 폐지하고, <span class="notice-highlight">셜커 단위 판매 방식</span>으로 변경합니다.</p><ul><li>작물 : 종류 관계없이 <span style="color:#a8e06a;font-weight:bold;">금별 셜커당 25,000셀</span></li><li>물고기 : 종류 관계없이 <span style="color:#90d8f8;font-weight:bold;">금별 셜커당 57,000셀</span></li></ul></div>
+                <div class="notice-section"><div class="notice-section-title">⭐ 4. 은별 작물 · 물고기</div><p>스펙 상향으로 은별 작물 및 물고기 획득량이 시스템상 많이 나오지 않습니다.<br>셀이 급하신 분들은 <span class="notice-highlight">외부에 판매</span>해주시면 됩니다.</p></div>
+                <div class="notice-note">변경된 내용 확인 후 생활 활동에 참고 부탁드립니다. 🙇</div>
+            </div>
+        </div>
+
+        <!-- 탭 4 : 생활 위키 -->
+        <div class="calc-panel">
+            <div class="wiki-tab-row">
+                <div class="wiki-tab member-tab-farmer active" onclick="showWiki(0,this)">🧑🏻‍🌾 농부</div>
+                <div class="wiki-tab member-tab-fisher" onclick="showWiki(1,this)">🎣 어부</div>
+                <div class="wiki-tab member-tab-chef" onclick="showWiki(2,this)">🧑🏻‍🍳 요리사</div>
+            </div>
+            <div class="wiki-panel active">
+                <div class="wiki-title farmer-title">🌱 작물 목록</div>
+                <div class="table-wrap farmer"><table class="member-table"><thead><tr><th>작물</th><th>계절</th><th>기본 해금</th></tr></thead><tbody>
+                    <tr><td>🥬 상추</td><td><span class="season-spring">봄</span>, <span class="season-summer">여름</span></td><td class="wiki-o">O</td></tr>
+                    <tr><td>🌽 옥수수</td><td><span class="season-spring">봄</span>, <span class="season-fall">가을</span></td><td class="wiki-o">O</td></tr>
+                    <tr><td>🥬 양배추</td><td><span class="season-fall">가을</span>, <span class="season-winter">겨울</span></td><td class="wiki-o">O</td></tr>
+                    <tr><td>🥕 무</td><td><span class="season-fall">가을</span>, <span class="season-winter">겨울</span></td><td class="wiki-o">O</td></tr>
+                    <tr><td>🍅 토마토</td><td><span class="season-spring">봄</span>, <span class="season-summer">여름</span>, <span class="season-fall">가을</span></td><td class="wiki-x">X</td></tr>
+                    <tr><td>🍓 딸기</td><td><span class="season-spring">봄</span>, <span class="season-summer">여름</span></td><td class="wiki-x">X</td></tr>
+                    <tr><td>🍇 포도</td><td><span class="season-spring">봄</span>, <span class="season-fall">가을</span></td><td class="wiki-x">X</td></tr>
+                    <tr><td>🍋 레몬</td><td><span class="season-spring">봄</span>, <span class="season-fall">가을</span></td><td class="wiki-x">X</td></tr>
+                    <tr><td>🍊 오렌지</td><td><span class="season-summer">여름</span>, <span class="season-winter">겨울</span></td><td class="wiki-x">X</td></tr>
+                    <tr><td>🍍 파인애플</td><td><span class="season-summer">여름</span>, <span class="season-winter">겨울</span></td><td class="wiki-x">X</td></tr>
+                    <tr><td>🍌 바나나</td><td><span class="season-summer">여름</span>, <span class="season-winter">겨울</span></td><td class="wiki-x">X</td></tr>
+                    <tr><td>🍎 석류</td><td><span class="season-fall">가을</span>, <span class="season-winter">겨울</span></td><td class="wiki-x">X</td></tr>
+                </tbody></table></div>
+                <div class="notice-note">※ X로 표시된 작물은 해금필요</div>
+            </div>
+            <div class="wiki-panel">
+                <div class="wiki-title fisher-title">🐟 구역별 물고기 목록</div>
+                <div class="notice-note" style="margin-bottom:12px;">기본 4종 : 잡어 / 잉어 / 메기 / 정어리</div>
+                <div class="table-wrap fisher"><table class="member-table"><thead><tr><th style="white-space:nowrap;">구역</th><th>해금 물고기 목록</th></tr></thead><tbody>
+                    <tr><td class="fisher-zone">강</td><td>연어, 농어, 숭어, 금붕어, 강꼬치고기, 철갑상어</td></tr>
+                    <tr><td class="fisher-zone">온대 호수</td><td>농어, 숭어, 금붕어, 강꼬치고기</td></tr>
+                    <tr><td class="fisher-zone">건조 호수</td><td>농어, 숭어, 개복치, 줄돔, 습지개구리</td></tr>
+                    <tr><td class="fisher-zone">한랭 호수</td><td>연어, 농어, 숭어, 철갑상어</td></tr>
+                    <tr><td class="fisher-zone">동굴 호수</td><td>금붕어, 강꼬치고기, 푸른해파리, 뱀장어</td></tr>
+                    <tr><td class="fisher-zone">정글 호수</td><td>개복치, 줄돔, 습지개구리, 푸른해파리, 뱀장어</td></tr>
+                    <tr><td class="fisher-zone">대양(바다)</td><td>농어, 숭어, 철갑상어, 만타가오리, 흰동가리, 블루탱, 개복치, 줄돔, 습지개구리, 푸른해파리, 뱀장어, 다랑어, 문어, 아귀, 랍스터, 적색통돔</td></tr>
+                    <tr><td class="fisher-zone">해안</td><td>만타가오리, 개복치, 줄돔, 습지개구리, 푸른해파리, 뱀장어, 문어</td></tr>
+                    <tr><td class="fisher-zone">늪</td><td>개복치, 줄돔, 습지개구리, 푸른해파리, 뱀장어</td></tr>
+                    <tr><td class="fisher-zone">버섯(섬)</td><td>흰동가리, 블루탱, 푸른해파리, 뱀장어</td></tr>
+                </tbody></table></div>
+            </div>
+            <div class="wiki-panel">
+                <div class="wiki-title chef-title">🍽 일반 요리</div>
+                <div class="notice-note" style="margin-bottom:12px;">요리 제작 시 갈증이 소모됩니다. (인내력 스탯이 높을수록 소모량 감소) | 갈증이 가득할수록 일품·특급 등급 확률이 올라갑니다.</div>
+                <div class="table-wrap chef"><table class="member-table"><thead><tr><th>음식</th><th>지속시간</th><th>효과</th><th>금재료 효과</th><th>재료</th></tr></thead><tbody>
+                    <tr><td>🥗 쌈밥</td><td>600초</td><td>행운 +2</td><td>행운 +3, 지속 +200초</td><td>잡어 1, 상추 2, 옥수수 2</td></tr>
+                    <tr><td>🌽 옥수수 전</td><td>600초</td><td>감각 +4</td><td>감각 +3, 지속 +200초</td><td>정어리 1, 상추 2, 옥수수 2</td></tr>
+                    <tr><td>🍲 전골</td><td>600초</td><td>손재주 +4</td><td>손재주 +3, 지속 +200초</td><td>메기 1, 양배추 2, 무 2</td></tr>
+                    <tr><td>🥘 무조림</td><td>600초</td><td>인내력 +10</td><td>인내력 +10, 지속 +200초</td><td>잉어 1, 양배추 2, 무 2</td></tr>
+                    <tr><td>🍝 가스파초</td><td>600초</td><td>노련함 +8</td><td>노련함 +4, 지속 +200초</td><td>잡어 1, 무 2, 옥수수 2</td></tr>
+                    <tr><td>🧃 옥수수 착즙 주스</td><td>-</td><td>갈증 4 회복</td><td>갈증 +3</td><td>옥수수 1, 상추 1</td></tr>
+                    <tr><td>🧃 무 착즙 주스</td><td>-</td><td>마나 10 회복</td><td>마나 +5</td><td>무 2, 양배추 2</td></tr>
+                </tbody></table></div>
+                <div class="wiki-title chef-title" style="margin-top:20px;">🍽 고급 요리</div>
+                <div class="table-wrap chef"><table class="member-table"><thead><tr><th>음식</th><th>지속시간</th><th>효과</th><th>금재료 효과</th><th>재료</th></tr></thead><tbody>
+                    <tr><td>🍲 부야베스</td><td>600초</td><td>되뿌리기 LV1, 수확의 손길 LV1</td><td>지속 +30초</td><td>적색통돔 1, 아귀 1, 토마토 3, 석류 3</td></tr>
+                    <tr><td>🍝 치오피노</td><td>600초</td><td>떼낚시 Lv.1, 쌍걸이 Lv.1</td><td>지속 +30초</td><td>다랑어 1, 랍스터 1, 토마토 3, 파인애플 3</td></tr>
+                    <tr><td>🥘 파에야</td><td>600초</td><td>연회 준비 LV1, 즉시 완성 LV1</td><td>지속 +30초</td><td>농어 1, 숭어 1, 옥수수 3, 토마토 3</td></tr>
+                    <tr><td>🥗 세비체</td><td>600초</td><td>폭발적인 채광 LV1, 광맥 탐지 LV1</td><td>지속 +30초</td><td>블루탱 1, 흰동가리 1, 레몬 3, 딸기 3</td></tr>
+                    <tr><td>🥗 페페스</td><td>600초</td><td>행운 +8</td><td>행운 +3, 지속 +200초</td><td>개복치 1, 줄돔 1, 습지개구리 1, 바나나 3, 토마토 3</td></tr>
+                    <tr><td>🍤 해산물그릴플레터</td><td>600초</td><td>감각 +8</td><td>감각 +3, 지속 +200초</td><td>만타가오리 1, 문어 1, 파인애플 3, 오렌지 3</td></tr>
+                    <tr><td>🍖 데리야키</td><td>600초</td><td>손재주 +8</td><td>손재주 +4, 지속 +200초</td><td>연어 1, 철갑상어 1, 오렌지 3, 파인애플 3</td></tr>
+                    <tr><td>🍕 에스카베체</td><td>600초</td><td>인내력 +15</td><td>인내력 +5, 지속 +200초</td><td>강꼬치고기 1, 금붕어 1, 석류 3, 레몬 3</td></tr>
+                    <tr><td>🥙 양장피</td><td>600초</td><td>노련함 +10</td><td>노련함 +5, 지속 +200초</td><td>푸른해파리 1, 뱀장어 1, 양배추 3, 무 3</td></tr>
+                </tbody></table></div>
+            </div>
+        </div>
+
+        <!-- 탭 5 : 계산기 -->
+        <div class="calc-panel">
+            <div class="wiki-tab-row">
+                <div class="wiki-tab calc-tab-profit active" onclick="showCalc(0,this)">💰 순이익 계산기</div>
+                <div class="wiki-tab calc-tab-sale" onclick="showCalc(1,this)">🛒 판매 계산기</div>
+            </div>
+
+            <!-- ══ 순이익 계산기 ══ -->
+            <div class="calc-inner active">
+                <div class="wiki-tab-row" style="margin-bottom:16px;">
+                    <div class="wiki-tab member-tab-farmer active" onclick="showProfitJob(0,this)">🧑🏻‍🌾 농부</div>
+                    <div class="wiki-tab member-tab-fisher" onclick="showProfitJob(1,this)">🎣 어부</div>
+                    <div class="wiki-tab member-tab-miner" onclick="showProfitJob(2,this)">💎 광부</div>
+                    <div class="wiki-tab" style="border-color:rgba(180,120,255,0.8)!important;color:#c890ff!important;" onclick="showProfitJob(3,this)">⚗️ 연금술</div>
+                </div>
+
+                <!-- 고정시세 안내 (우측 토글) -->
+                <div class="price-info-wrap">
+                    <div>
+                        <button class="price-info-toggle" id="price-toggle-btn" onclick="togglePriceInfo()">
+                            📋 비용 고정시세 보기 <em class="arrow">▾</em>
+                        </button>
+                        <div class="price-info-dropdown" id="price-info-dropdown">
+                            <div class="price-info-title">📋 비용 고정시세</div>
+                            <table class="price-info-table">
+                                <thead><tr><th>항목</th><th>단위</th><th>고정가</th></tr></thead>
+                                <tbody>
+                                    <tr><td>🧃 착즙주스(옥수수)</td><td>개</td><td>34셀</td></tr>
+                                    <tr><td>🧃 무즙 주스</td><td>개</td><td>68셀</td></tr>
+                                    <tr><td>🥗 페페스</td><td>개</td><td>280셀</td></tr>
+                                    <tr><td>🌽 옥수수 전</td><td>개</td><td>100셀</td></tr>
+                                    <tr><td>🥗 쌈밥</td><td>개</td><td>100셀</td></tr>
+                                    <tr><td>🍽 그 외 버프음식</td><td>개</td><td>240셀</td></tr>
+                                    <tr><td>🔧 수리키트</td><td>개</td><td>500셀</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 농부 순이익 -->
+                <div class="profit-job-panel active">
+                    <!-- 매출 영역 -->
+                    <div class="calc-section">
+                        <div class="calc-section-title" style="color:#ffd700;">💵 매출</div>
+                        <div class="calc-row">
+                            <input type="text" class="calc-input" id="farmer-revenue" placeholder="총 매출 (셀)" oninput="onRevenueInput(this,'farmer')">
+                            <span class="calc-unit">셀</span>
+                        </div>
+                        <div class="quick-add-row">
+                            <button class="quick-btn" onclick="quickAdd('farmer',10000)">+1만</button>
+                            <button class="quick-btn" onclick="quickAdd('farmer',100000)">+10만</button>
+                            <button class="quick-btn" onclick="quickAdd('farmer',1000000)">+100만</button>
+                            <button class="quick-btn" onclick="quickAdd('farmer',-10000)" style="color:#f04747;border-color:rgba(240,71,71,0.3);">-1만</button>
+                            <button class="quick-btn" onclick="quickAdd('farmer',-100000)" style="color:#f04747;border-color:rgba(240,71,71,0.3);">-10만</button>
+                        </div>
+                    </div>
+
+                    <hr class="profit-section-divider" data-label="▼ 비용 입력">
+
+                    <!-- 비용 영역 -->
+                    <div class="calc-section">
+                        <div class="calc-section-title" style="color:#f04747;">🧾 비용</div>
+                        <div id="farmer-cost-list"></div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+                            <button class="calc-add-btn" style="margin-top:0;" onclick="addCostRow('farmer','buff')">+ 버프음식</button>
+                            <button class="calc-add-btn" style="margin-top:0;" onclick="addCostRow('farmer','repair')">+ 수리키트</button>
+                        </div>
+                    </div>
+
+                    <hr class="profit-section-divider" data-label="▼ 결과">
+
+                    <!-- 결과 박스 -->
+                    <div class="calc-result-box" id="farmer-result-box">
+                        <div class="result-section-label">💵 매출</div>
+                        <div class="calc-result-row"><span>총 매출</span><span id="farmer-r-revenue">0 셀</span></div>
+                        <div class="calc-result-divider"></div>
+                        <div class="result-section-label">🧾 비용 세부</div>
+                        <div id="farmer-cost-detail"><div class="calc-result-detail" style="color:#555;">비용 없음</div></div>
+                        <div class="calc-result-row" style="margin-top:6px;"><span>비용 합계</span><span id="farmer-r-cost" style="color:#f04747;">- 0 셀</span></div>
+                        <div class="calc-result-divider"></div>
+                        <div class="result-section-label">✨ 최종</div>
+                        <div class="calc-result-row calc-result-total"><span>순이익</span><span id="farmer-r-profit">0 셀</span></div>
+                    </div>
+                </div>
+
+                <!-- 어부 순이익 -->
+                <div class="profit-job-panel">
+                    <div class="fisher-notice">📢 미끼 관련 비용은 계산기에 포함되지 않았습니다.</div>
+                    <!-- 매출 영역 -->
+                    <div class="calc-section">
+                        <div class="calc-section-title" style="color:#ffd700;">💵 매출</div>
+                        <div class="calc-row">
+                            <input type="text" class="calc-input" id="fisher-revenue" placeholder="총 매출 (셀)" oninput="onRevenueInput(this,'fisher')">
+                            <span class="calc-unit">셀</span>
+                        </div>
+                        <div class="quick-add-row">
+                            <button class="quick-btn" onclick="quickAdd('fisher',10000)">+1만</button>
+                            <button class="quick-btn" onclick="quickAdd('fisher',100000)">+10만</button>
+                            <button class="quick-btn" onclick="quickAdd('fisher',1000000)">+100만</button>
+                            <button class="quick-btn" onclick="quickAdd('fisher',-10000)" style="color:#f04747;border-color:rgba(240,71,71,0.3);">-1만</button>
+                            <button class="quick-btn" onclick="quickAdd('fisher',-100000)" style="color:#f04747;border-color:rgba(240,71,71,0.3);">-10만</button>
+                        </div>
+                    </div>
+
+                    <hr class="profit-section-divider" data-label="▼ 비용 입력">
+
+                    <!-- 비용 영역 -->
+                    <div class="calc-section">
+                        <div class="calc-section-title" style="color:#f04747;">🧾 비용</div>
+                        <div id="fisher-cost-list"></div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+                            <button class="calc-add-btn" style="margin-top:0;" onclick="addCostRow('fisher','buff')">+ 버프음식</button>
+                            <button class="calc-add-btn" style="margin-top:0;" onclick="addCostRow('fisher','repair')">+ 수리키트</button>
+                            <button class="calc-add-btn" style="margin-top:0;" onclick="addCostRow('fisher','permit')">+ 해신의 허가증</button>
+                        </div>
+                    </div>
+
+                    <hr class="profit-section-divider" data-label="▼ 결과">
+
+                    <!-- 결과 박스 -->
+                    <div class="calc-result-box" id="fisher-result-box">
+                        <div class="result-section-label">💵 매출</div>
+                        <div class="calc-result-row"><span>총 매출</span><span id="fisher-r-revenue">0 셀</span></div>
+                        <div class="calc-result-divider"></div>
+                        <div class="result-section-label">🧾 비용 세부</div>
+                        <div id="fisher-cost-detail"><div class="calc-result-detail" style="color:#555;">비용 없음</div></div>
+                        <div class="calc-result-row" style="margin-top:6px;"><span>비용 합계</span><span id="fisher-r-cost" style="color:#f04747;">- 0 셀</span></div>
+                        <div class="calc-result-divider"></div>
+                        <div class="result-section-label">✨ 최종</div>
+                        <div class="calc-result-row calc-result-total"><span>순이익</span><span id="fisher-r-profit">0 셀</span></div>
+                    </div>
+                </div>
+
+                <!-- 광부 -->
+                <div class="profit-job-panel">
+                    <div class="coming-soon">📢 준비 중입니다!</div>
+                </div>
+                <!-- 연금술 -->
+                <div class="profit-job-panel">
+                    <div class="coming-soon">📢 준비 중입니다!</div>
+                </div>
+            </div>
+
+            <!-- ══ 판매 계산기 ══ -->
+            <div class="calc-inner">
+                <div class="wiki-tab-row" style="margin-bottom:16px;">
+                    <div class="wiki-tab member-tab-farmer active" onclick="showSaleJob(0,this)">🧑🏻‍🌾 농부</div>
+                    <div class="wiki-tab member-tab-fisher" onclick="showSaleJob(1,this)">🎣 어부</div>
+                    <div class="wiki-tab member-tab-chef" onclick="showSaleJob(2,this)">🧑🏻‍🍳 요리사</div>
+                    <div class="wiki-tab member-tab-miner" onclick="showSaleJob(3,this)">💎 광부</div>
+                    <div class="wiki-tab" style="border-color:rgba(180,120,255,0.8)!important;color:#c890ff!important;" onclick="showSaleJob(4,this)">⚗️ 연금술사</div>
+                </div>
+                <!-- 농부 판매 -->
+                <div class="sale-job-panel active">
+                    <div id="farmer-sale-list"><div class="sale-row">
+                        <select class="calc-select"><option>🍅 토마토</option><option>🍍 파인애플</option><option>🍎 석류</option><option>🥬 양배추</option><option>🍊 오렌지</option><option>🥕 무</option><option>🍌 바나나</option><option>🥬 상추</option><option>🌽 옥수수</option><option>🍓 딸기</option><option>🍇 포도</option><option>🍋 레몬</option></select>
+                        <select class="calc-select-sm sale-unit-sel" oninput="onSaleUnitChange(this,'farmer')"><option value="shulker-gold">셜커(금별)</option><option value="shulker-silver">셜커(은별)</option><option value="set-gold">세트(금별)</option><option value="set-silver">세트(은별)</option><option value="ea">개</option></select>
+                        <input type="number" class="calc-input qty-input" placeholder="수량" oninput="calcSale('farmer')">
+                        <span class="calc-unit">×</span>
+                        <input type="number" class="calc-input price-input" placeholder="단가 (셀)" value="25000" readonly style="color:#ffd700;opacity:0.8;" oninput="calcSale('farmer')">
+                        <button class="calc-del-btn" onclick="removeSaleRow(this,'farmer')">✕</button>
+                    </div></div>
+                    <button class="calc-add-btn" onclick="addSaleRow('farmer')">+ 항목 추가</button>
+                    <div class="calc-result-box" style="margin-top:16px;">
+                        <div id="farmer-sale-detail"></div>
+                        <div class="calc-result-divider"></div>
+                        <div class="calc-result-row calc-result-total"><span>총 판매금액</span><span id="farmer-total">0 셀</span></div>
+                    </div>
+                </div>
+                <!-- 어부 판매 -->
+                <div class="sale-job-panel">
+                    <div id="fisher-sale-list"><div class="sale-row">
+                        <select class="calc-select"><option>🐟 적색통돔</option><option>🐟 아귀</option><option>🐟 랍스터</option><option>🐟 다랑어</option><option>🐟 만타가오리</option><option>🐟 문어</option><option>🐟 개복치</option><option>🐟 줄돔</option><option>🐟 습지개구리</option><option>🐟 푸른해파리</option><option>🐟 뱀장어</option><option>🐟 농어</option><option>🐟 숭어</option><option>🐟 연어</option><option>🐟 철갑상어</option><option>🐟 금붕어</option><option>🐟 강꼬치고기</option><option>🐟 흰동가리</option><option>🐟 블루탱</option><option>🐟 정어리</option><option>🐟 잡어</option></select>
+                        <select class="calc-select-sm sale-unit-sel" oninput="onSaleUnitChange(this,'fisher')"><option value="shulker-gold">셜커(금별)</option><option value="shulker-silver">셜커(은별)</option><option value="set-gold">세트(금별)</option><option value="set-silver">세트(은별)</option><option value="ea">개</option></select>
+                        <input type="number" class="calc-input qty-input" placeholder="수량" oninput="calcSale('fisher')">
+                        <span class="calc-unit">×</span>
+                        <input type="number" class="calc-input price-input" placeholder="단가 (셀)" value="57000" readonly style="color:#ffd700;opacity:0.8;" oninput="calcSale('fisher')">
+                        <button class="calc-del-btn" onclick="removeSaleRow(this,'fisher')">✕</button>
+                    </div></div>
+                    <button class="calc-add-btn" onclick="addSaleRow('fisher')">+ 항목 추가</button>
+                    <div class="calc-result-box" style="margin-top:16px;">
+                        <div id="fisher-sale-detail"></div>
+                        <div class="calc-result-divider"></div>
+                        <div class="calc-result-row calc-result-total"><span>총 판매금액</span><span id="fisher-total">0 셀</span></div>
+                    </div>
+                </div>
+                <!-- 요리사 판매 -->
+                <div class="sale-job-panel">
+                    <div id="chef-sale-list"><div class="sale-row">
+                        <select class="calc-select"><option>🥗 쌈밥</option><option>🌽 옥수수 전</option><option>🍲 전골</option><option>🥘 무조림</option><option>🍝 가스파초</option><option>🍲 부야베스</option><option>🍝 치오피노</option><option>🥘 파에야</option><option>🥗 세비체</option><option>🥗 페페스</option><option>🍤 해산물그릴플레터</option><option>🍖 데리야키</option><option>🍕 에스카베체</option><option>🥙 양장피</option><option>🧃 옥수수 착즙 주스</option><option>🧃 무 착즙 주스</option></select>
+                        <select class="calc-select-sm" oninput="calcSale('chef')"><option value="shulker">셜커</option><option value="set">세트</option><option value="ea">개</option></select>
+                        <input type="number" class="calc-input" placeholder="수량" oninput="calcSale('chef')">
+                        <span class="calc-unit">×</span>
+                        <input type="number" class="calc-input" placeholder="단가 (셀)" oninput="calcSale('chef')">
+                        <button class="calc-del-btn" onclick="removeSaleRow(this,'chef')">✕</button>
+                    </div></div>
+                    <button class="calc-add-btn" onclick="addSaleRow('chef')">+ 항목 추가</button>
+                    <div class="calc-result-box" style="margin-top:16px;">
+                        <div id="chef-sale-detail"></div>
+                        <div class="calc-result-divider"></div>
+                        <div class="calc-result-row calc-result-total"><span>총 판매금액</span><span id="chef-total">0 셀</span></div>
+                    </div>
+                </div>
+                <!-- 광부 판매 -->
+                <div class="sale-job-panel">
+                    <div class="coming-soon">📢 준비 중입니다!</div>
+                </div>
+                <!-- 연금술사 판매 -->
+                <div class="sale-job-panel">
+                    <div class="coming-soon">📢 준비 중입니다!</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 푸터 -->
+        <div class="site-footer">
+            <a href="https://discord.gg/uKx3KDzr8" class="discord-btn" target="_blank" id="discord-link">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057.1 18.1.121 18.14.147 18.163a19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/></svg>
+                룬테라 디스코드
+            </a>
+            <div style="margin-top:10px;">Copyright ⓒ 2026 Bamsoon_e All rights reserved.</div>
+        </div>
+    </div>
+
+    <script>
+    // ─── 별 배경 ───
+    const canvas = document.getElementById('star-canvas');
+    const ctx = canvas.getContext('2d');
+    function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    resizeCanvas(); window.addEventListener('resize', resizeCanvas);
+    const stars = [];
+    for (let i = 0; i < 150; i++) stars.push({ x: Math.random()*window.innerWidth, y: Math.random()*window.innerHeight, size: Math.random()*0.8+0.4, phase: Math.random()*Math.PI*2, speed: Math.random()*0.008+0.006, big: false });
+    for (let i = 0; i < 5; i++) stars.push({ x: Math.random()*window.innerWidth, y: Math.random()*window.innerHeight*0.6, size: Math.random()*0.5+1.2, phase: Math.random()*Math.PI*2, speed: Math.random()*0.006+0.004, big: true });
+    const shootingStars = []; const ANGLE = Math.PI/4; let lastShoot = 0;
+    function createShootingStar() { return { x: Math.random()*window.innerWidth*0.7, y: Math.random()*window.innerHeight*0.4, len: Math.random()*60+40, speed: Math.random()*0.6+0.4, opacity: 0.3 }; }
+    function draw(ts) {
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        const t = Date.now()*0.001;
+        stars.forEach(s => { const raw=Math.sin(t*s.speed*6+s.phase); const alpha=(raw+1)/2; if(alpha<0.05)return; const bright=raw>0.7; ctx.beginPath(); ctx.arc(s.x,s.y,s.size*(bright?1.3:1),0,Math.PI*2); ctx.fillStyle=bright?`rgba(255,245,180,${alpha})`:`rgba(255,220,120,${alpha*0.6})`; ctx.shadowColor=`rgba(255,220,80,${bright?alpha:alpha*0.3})`; ctx.shadowBlur=bright?(s.big?12:8):(s.big?4:2); ctx.fill(); ctx.shadowBlur=0; });
+        if(ts-lastShoot>4000+Math.random()*2000){shootingStars.push(createShootingStar());lastShoot=ts;}
+        for(let i=shootingStars.length-1;i>=0;i--){const s=shootingStars[i];const dx=Math.cos(ANGLE)*s.len;const dy=Math.sin(ANGLE)*s.len;const grad=ctx.createLinearGradient(s.x,s.y,s.x-dx,s.y-dy);grad.addColorStop(0,`rgba(255,230,150,${s.opacity})`);grad.addColorStop(1,`rgba(255,230,150,0)`);ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.x-dx,s.y-dy);ctx.strokeStyle=grad;ctx.lineWidth=1;ctx.stroke();s.x+=Math.cos(ANGLE)*s.speed;s.y+=Math.sin(ANGLE)*s.speed;s.opacity-=0.0015;if(s.opacity<=0)shootingStars.splice(i,1);}
+        requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(draw);
+
+    // ─── 팝업 ───
+    function checkPopup() {
+        const noshow = localStorage.getItem('popup-noshow-date');
+        const today = new Date().toDateString();
+        if (noshow !== today) {
+            setTimeout(() => document.getElementById('popup-overlay').classList.add('active'), 1200);
+        }
+    }
+    function closePopup() { document.getElementById('popup-overlay').classList.remove('active'); }
+    function setPopupNoShow() {
+        if (document.getElementById('popup-noshow').checked) {
+            localStorage.setItem('popup-noshow-date', new Date().toDateString());
+        } else {
+            localStorage.removeItem('popup-noshow-date');
+        }
+    }
+
+    // ─── 인트로 / 화면전환 ───
+    function startBgm() {
+        const b = document.getElementById('bgm'); b.volume = 1.0;
+        const p = b.play(); if(p!==undefined) p.catch(()=>b.play());
+        document.getElementById('gate-opener').style.display = "inline-flex";
+    }
+    function enterVillage() {
+        const overlay = document.getElementById('page-transition');
+        overlay.classList.add('active');
+        setTimeout(() => {
+            document.getElementById('intro-screen').classList.add('hidden');
+            setTimeout(() => overlay.classList.remove('active'), 500);
+        }, 600);
+        checkPopup();
+    }
+
+    // ─── 탭 전환 (화면전환 효과) ───
+    function showTab(i) {
+        const overlay = document.getElementById('page-transition');
+        overlay.classList.add('active');
+        setTimeout(() => {
+            document.querySelectorAll('.calc-panel').forEach((p,j) => p.classList.toggle('active', j===i));
+            document.querySelectorAll('.mode-btn').forEach((b,j) => b.classList.toggle('active', j===i));
+            setTimeout(() => overlay.classList.remove('active'), 300);
+        }, 300);
+    }
+
+    function showWiki(idx,el) { document.querySelectorAll('.wiki-panel').forEach((p,i)=>p.classList.toggle('active',i===idx)); el.parentElement.querySelectorAll('.wiki-tab').forEach((t,i)=>t.classList.toggle('active',i===idx)); }
+    function showMember(idx,el) { document.querySelectorAll('.member-panel').forEach((p,i)=>p.classList.toggle('active',i===idx)); el.parentElement.querySelectorAll('.wiki-tab').forEach((t,i)=>t.classList.toggle('active',i===idx)); }
+    function showCalc(idx,el) { document.querySelectorAll('.calc-inner').forEach((p,i)=>p.classList.toggle('active',i===idx)); el.parentElement.querySelectorAll('.wiki-tab').forEach((t,i)=>t.classList.toggle('active',i===idx)); }
+    function showSaleJob(idx,el) { document.querySelectorAll('.sale-job-panel').forEach((p,i)=>p.classList.toggle('active',i===idx)); el.parentElement.querySelectorAll('.wiki-tab').forEach((t,i)=>t.classList.toggle('active',i===idx)); }
+    function showProfitJob(idx,el) { document.querySelectorAll('.profit-job-panel').forEach((p,i)=>p.classList.toggle('active',i===idx)); el.parentElement.querySelectorAll('.wiki-tab').forEach((t,i)=>t.classList.toggle('active',i===idx)); }
+
+    // ─── 고정시세 토글 ───
+    function togglePriceInfo() {
+        const btn = document.getElementById('price-toggle-btn');
+        const drop = document.getElementById('price-info-dropdown');
+        const isOpen = drop.classList.toggle('open');
+        btn.classList.toggle('open', isOpen);
+    }
+    document.addEventListener('click', function(e) {
+        const wrap = document.querySelector('.price-info-wrap');
+        if (wrap && !wrap.contains(e.target)) {
+            document.getElementById('price-info-dropdown')?.classList.remove('open');
+            document.getElementById('price-toggle-btn')?.classList.remove('open');
+        }
+    });
+
+    // ─── 매출 입력 (콤마 포매팅) ───
+    const revenueRaw = { farmer: 0, fisher: 0 };
+    function onRevenueInput(el, job) {
+        const raw = el.value.replace(/[^0-9]/g, '');
+        revenueRaw[job] = parseInt(raw) || 0;
+        el.value = revenueRaw[job].toLocaleString();
+        setTimeout(() => { el.selectionStart = el.selectionEnd = el.value.length; }, 0);
+        calcProfit(job);
+    }
+    function quickAdd(job, amount) {
+        revenueRaw[job] = Math.max(0, (revenueRaw[job] || 0) + amount);
+        const el = document.getElementById(job+'-revenue');
+        if (el) { el.value = revenueRaw[job].toLocaleString(); }
+        calcProfit(job);
+    }
+
+    // ─── 고정 시세 ───
+    const BUFF_PRICES = {
+        '🧃 옥수수 착즙 주스': 34,
+        '🧃 무 착즙 주스': 68,
+        '🥗 페페스': 280,
+        '🌽 옥수수 전': 100,
+        '🥗 쌈밥': 100,
+    };
+    function getBuffPrice(name) {
+        return BUFF_PRICES[name] !== undefined ? BUFF_PRICES[name] : 240;
+    }
+
+    // ─── 버프음식 목록 ───
+    const farmerBuffs = ['🧃 옥수수 착즙 주스','🧃 무 착즙 주스','🥗 쌈밥','🌽 옥수수 전','🥗 페페스','🍤 해산물그릴플레터','🍲 부야베스'];
+    const fisherBuffs = ['🧃 옥수수 착즙 주스','🧃 무 착즙 주스','🥗 쌈밥','🌽 옥수수 전','🥗 페페스','🍤 해산물그릴플레터','🍝 치오피노'];
+
+    const costCounts = { farmer: 0, fisher: 0 };
+    function addCostRow(job, type) {
+        const list = document.getElementById(job+'-cost-list');
+        const id = costCounts[job]++;
+        const div = document.createElement('div');
+        div.className = 'cost-row';
+        div.dataset.type = type;
+        div.id = job+'-cost-'+id;
+        const buffOpts = (job==='farmer'?farmerBuffs:fisherBuffs).map(f=>`<option>${f}</option>`).join('');
+        const unitSel = `<select class="calc-select-sm cost-unit-sel" oninput="updateCostRowUI(this,'${job}')"><option value="shulker">셜커</option><option value="set">세트</option><option value="ea">개</option></select>`;
+        const countInput = `<input type="number" class="calc-input cost-count-input" placeholder="수량" min="1" value="1" oninput="calcProfit('${job}')">`;
+        const del = `<button class="calc-del-btn" onclick="removeCostRow('${job}',${id})">✕</button>`;
+
+        if (type === 'buff') {
+            div.innerHTML = `<span class="calc-unit">🍽</span><select class="calc-select buff-name-sel" oninput="onBuffNameChange(this,'${job}')">${buffOpts}</select>${unitSel}${countInput}${del}`;
+            const firstName = (job==='farmer'?farmerBuffs:fisherBuffs)[0];
+            const priceSpan = document.createElement('span');
+            priceSpan.className = 'calc-unit buff-price-label';
+            priceSpan.textContent = `× ${getBuffPrice(firstName).toLocaleString()}셀`;
+            div.insertBefore(priceSpan, div.querySelector('.calc-del-btn'));
+        } else if (type === 'repair') {
+            div.innerHTML = `<span class="calc-unit">🔧 수리키트</span>${unitSel}${countInput}<span class="calc-unit">× 500셀</span>${del}`;
+        } else if (type === 'permit') {
+            div.innerHTML = `<span class="calc-unit">🎫 해신의 허가증</span>${unitSel}${countInput}<span class="calc-unit">× 30솔라 / 솔라당</span><input type="number" class="calc-input cost-price-input" placeholder="셀 시세" oninput="calcProfit('${job}')">${del}`;
+        }
+        list.appendChild(div);
+        calcProfit(job);
+    }
+
+    function onBuffNameChange(sel, job) {
+        const row = sel.closest('.cost-row');
+        const label = row.querySelector('.buff-price-label');
+        if (label) label.textContent = `× ${getBuffPrice(sel.value).toLocaleString()}셀`;
+        calcProfit(job);
+    }
+    function updateCostRowUI(sel, job) { calcProfit(job); }
+    function removeCostRow(job, id) { const el=document.getElementById(job+'-cost-'+id); if(el)el.remove(); calcProfit(job); }
+
+    function calcProfit(job) {
+        const revenue = revenueRaw[job] || 0;
+        let totalCost = 0;
+        const details = [];
+
+        document.querySelectorAll('#'+job+'-cost-list .cost-row').forEach(row => {
+            const type = row.dataset.type;
+            const unitSel = row.querySelector('.cost-unit-sel');
+            const unitVal = unitSel ? unitSel.value : 'ea';
+            const countInput = row.querySelector('.cost-count-input');
+            const countNum = parseFloat(countInput?.value) || 1;
+
+            let qty;
+            if (unitVal === 'shulker') qty = countNum * 1728;
+            else if (unitVal === 'set') qty = countNum * 64;
+            else qty = countNum;
+
+            let cost = 0;
+            let label = '';
+
+            if (type === 'buff') {
+                const nameSel = row.querySelector('.buff-name-sel');
+                const name = nameSel ? nameSel.value : '';
+                const price = getBuffPrice(name);
+                cost = qty * price;
+                const unitLabel = unitVal==='shulker'?`셜커 ${countNum}개`:unitVal==='set'?`세트 ${countNum}개`:`${countNum}개`;
+                label = `${name} (${unitLabel}) × ${price.toLocaleString()}셀 = ${cost.toLocaleString()}셀`;
+            } else if (type === 'repair') {
+                cost = qty * 500;
+                const unitLabel = unitVal==='shulker'?`셜커 ${countNum}개`:unitVal==='set'?`세트 ${countNum}개`:`${countNum}개`;
+                label = `수리키트 (${unitLabel}) × 500셀 = ${cost.toLocaleString()}셀`;
+            } else if (type === 'permit') {
+                const priceInput = row.querySelector('.cost-price-input');
+                const solarRate = parseFloat(priceInput?.value)||0;
+                cost = qty * 30 * solarRate;
+                const unitLabel = unitVal==='shulker'?`셜커 ${countNum}개`:unitVal==='set'?`세트 ${countNum}개`:`${countNum}개`;
+                label = `해신의 허가증 (${unitLabel}) × 30솔라 × ${solarRate.toLocaleString()}셀 = ${cost.toLocaleString()}셀`;
+            }
+            totalCost += cost;
+            if (label) details.push(label);
+        });
+
+        const profit = revenue - totalCost;
+
+        const detailEl = document.getElementById(job+'-cost-detail');
+        if (detailEl) {
+            detailEl.innerHTML = details.length === 0
+                ? '<div class="calc-result-detail" style="color:#555;">비용 없음</div>'
+                : details.map(d=>`<div class="calc-result-detail">• ${d}</div>`).join('');
+        }
+
+        document.getElementById(job+'-r-revenue').textContent = revenue.toLocaleString()+' 셀';
+        document.getElementById(job+'-r-cost').textContent = '- '+totalCost.toLocaleString()+' 셀';
+        const el = document.getElementById(job+'-r-profit');
+        el.textContent = profit.toLocaleString()+' 셀';
+        el.style.color = profit >= 0 ? '#a8e06a' : '#f04747';
+    }
+
+    // ─── 판매 계산기 ───
+    const farmerOptions = `<option>🍅 토마토</option><option>🍍 파인애플</option><option>🍎 석류</option><option>🥬 양배추</option><option>🍊 오렌지</option><option>🥕 무</option><option>🍌 바나나</option><option>🥬 상추</option><option>🌽 옥수수</option><option>🍓 딸기</option><option>🍇 포도</option><option>🍋 레몬</option>`;
+    const fisherOptions = `<option>🐟 적색통돔</option><option>🐟 아귀</option><option>🐟 랍스터</option><option>🐟 다랑어</option><option>🐟 만타가오리</option><option>🐟 문어</option><option>🐟 개복치</option><option>🐟 줄돔</option><option>🐟 습지개구리</option><option>🐟 푸른해파리</option><option>🐟 뱀장어</option><option>🐟 농어</option><option>🐟 숭어</option><option>🐟 연어</option><option>🐟 철갑상어</option><option>🐟 금붕어</option><option>🐟 강꼬치고기</option><option>🐟 흰동가리</option><option>🐟 블루탱</option><option>🐟 정어리</option><option>🐟 잡어</option>`;
+    const chefSaleOptions = `<option>🥗 쌈밥</option><option>🌽 옥수수 전</option><option>🍲 전골</option><option>🥘 무조림</option><option>🍝 가스파초</option><option>🍲 부야베스</option><option>🍝 치오피노</option><option>🥘 파에야</option><option>🥗 세비체</option><option>🥗 페페스</option><option>🍤 해산물그릴플레터</option><option>🍖 데리야키</option><option>🍕 에스카베체</option><option>🥙 양장피</option><option>🧃 옥수수 착즙 주스</option><option>🧃 무 착즙 주스</option>`;
+
+    const FIXED_PRICES = {
+        farmer: { 'shulker-gold': 25000, 'shulker-silver': 19008, 'set-gold': 14, 'set-silver': 11 },
+        fisher: { 'shulker-gold': 57000, 'shulker-silver': 34560, 'set-gold': 33, 'set-silver': 20 }
+    };
+
+    function addSaleRow(job) {
+        const list = document.getElementById(job+'-sale-list');
+        const div = document.createElement('div'); div.className = 'sale-row';
+        const opts = job==='farmer'?farmerOptions:job==='fisher'?fisherOptions:chefSaleOptions;
+        if (job === 'farmer') {
+            div.innerHTML = `<select class="calc-select">${opts}</select><select class="calc-select-sm sale-unit-sel" oninput="onSaleUnitChange(this,'farmer')"><option value="shulker-gold">셜커(금별)</option><option value="shulker-silver">셜커(은별)</option><option value="set-gold">세트(금별)</option><option value="set-silver">세트(은별)</option><option value="ea">개</option></select><input type="number" class="calc-input qty-input" placeholder="수량" oninput="calcSale('farmer')"><span class="calc-unit">×</span><input type="number" class="calc-input price-input" placeholder="단가 (셀)" value="25000" readonly style="color:#ffd700;opacity:0.8;" oninput="calcSale('farmer')"><button class="calc-del-btn" onclick="removeSaleRow(this,'farmer')">✕</button>`;
+        } else if (job === 'fisher') {
+            div.innerHTML = `<select class="calc-select">${opts}</select><select class="calc-select-sm sale-unit-sel" oninput="onSaleUnitChange(this,'fisher')"><option value="shulker-gold">셜커(금별)</option><option value="shulker-silver">셜커(은별)</option><option value="set-gold">세트(금별)</option><option value="set-silver">세트(은별)</option><option value="ea">개</option></select><input type="number" class="calc-input qty-input" placeholder="수량" oninput="calcSale('fisher')"><span class="calc-unit">×</span><input type="number" class="calc-input price-input" placeholder="단가 (셀)" value="57000" readonly style="color:#ffd700;opacity:0.8;" oninput="calcSale('fisher')"><button class="calc-del-btn" onclick="removeSaleRow(this,'fisher')">✕</button>`;
+        } else {
+            div.innerHTML = `<select class="calc-select">${opts}</select><select class="calc-select-sm" oninput="calcSale('chef')"><option value="shulker">셜커</option><option value="set">세트</option><option value="ea">개</option></select><input type="number" class="calc-input" placeholder="수량" oninput="calcSale('chef')"><span class="calc-unit">×</span><input type="number" class="calc-input" placeholder="단가 (셀)" oninput="calcSale('chef')"><button class="calc-del-btn" onclick="removeSaleRow(this,'chef')">✕</button>`;
+        }
+        list.appendChild(div);
+    }
+
+    function removeSaleRow(btn, job) { btn.closest('.sale-row').remove(); calcSale(job); }
+
+    function onSaleUnitChange(sel, job) {
+        const row = sel.closest('.sale-row');
+        const priceInput = row.querySelector('.price-input');
+        const v = sel.value;
+        const fp = FIXED_PRICES[job];
+        if (fp && fp[v] !== undefined) {
+            priceInput.value = fp[v];
+            priceInput.readOnly = true;
+            priceInput.style.color = (v.includes('silver')) ? '#c0c0c0' : '#ffd700';
+            priceInput.style.opacity = '0.8';
+        } else {
+            priceInput.value = '';
+            priceInput.readOnly = false;
+            priceInput.style.color = '#fff';
+            priceInput.style.opacity = '1';
+        }
+        calcSale(job);
+    }
+
+    function calcSale(job) {
+        const list = document.getElementById(job+'-sale-list');
+        let total = 0;
+        const details = [];
+
+        list.querySelectorAll('.sale-row').forEach(row => {
+            const nameSel = row.querySelector('.calc-select');
+            const unitSel = row.querySelector('.calc-select-sm') || row.querySelector('.sale-unit-sel');
+            const inputs = row.querySelectorAll('input[type=number]');
+            const qtyInput = row.querySelector('.qty-input') || inputs[0];
+            const priceInput = row.querySelector('.price-input') || inputs[inputs.length-1];
+            let qty = parseFloat(qtyInput?.value)||0;
+            const price = parseFloat(priceInput?.value)||0;
+            const unitVal = unitSel?.value || 'ea';
+            const name = nameSel ? nameSel.value : '';
+
+            let unitLabel = '';
+            if (job === 'chef') {
+                if (unitVal === 'shulker') { unitLabel = `셜커 ${qty}개`; qty *= 1728; }
+                else if (unitVal === 'set') { unitLabel = `세트 ${qty}개`; qty *= 64; }
+                else unitLabel = `${qty}개`;
+            } else {
+                unitLabel = `${qty}${unitVal.startsWith('shulker')?'셜커':(unitVal.startsWith('set')?'세트':'개')}`;
+            }
+
+            const lineTotal = qty * price;
+            total += lineTotal;
+            if (qty > 0 && price > 0) {
+                details.push(`${name} ${unitLabel} × ${price.toLocaleString()}셀 = ${lineTotal.toLocaleString()}셀`);
+            }
+        });
+
+        const detailEl = document.getElementById(job+'-sale-detail');
+        if (detailEl) {
+            detailEl.innerHTML = details.length
+                ? details.map(d=>`<div class="calc-result-detail">• ${d}</div>`).join('')
+                : '<div class="calc-result-detail" style="color:#555;">항목 없음</div>';
+        }
+        document.getElementById(job+'-total').textContent = total.toLocaleString()+' 셀';
+    }
+    </script>
+</body>
+</html>
